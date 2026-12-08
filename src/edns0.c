@@ -483,7 +483,8 @@ int check_source(struct dns_header *header, size_t plen, unsigned char *pseudohe
 	       if (len != calc_len || memcmp(p, &opt, len) != 0)
 		 return 0;
 	     }
-	   else if (((struct subnet_opt *)p)->source_netmask != 0)
+	   else if (len > (int)offsetof(struct subnet_opt, source_netmask) &&
+		    p[offsetof(struct subnet_opt, source_netmask)] != 0)
 	     return 0;
 	 }
        p += len;
