@@ -520,13 +520,24 @@ static int iface_allowed(struct iface_param *param, int if_index, char *label,
 	}
     }
   
-  if (addr->sa.sa_family == AF_INET &&
-      !iface_check(AF_INET, (union all_addr *)&addr->in.sin_addr, label, &auth_dns))
-    return 1;
+  if (addr->sa.sa_family == AF_INET)
+    {
+      /* &addr->in.sin_addr is only 4-byte aligned; union all_addr needs
+         stricter alignment, so copy into a correctly aligned object
+         rather than casting the packed sockaddr member. */
+      union all_addr a;
+      a.addr4 = addr->in.sin_addr;
+      if (!iface_check(AF_INET, &a, label, &auth_dns))
+        return 1;
+    }
 
-  if (addr->sa.sa_family == AF_INET6 &&
-      !iface_check(AF_INET6, (union all_addr *)&addr->in6.sin6_addr, label, &auth_dns))
-    return 1;
+  if (addr->sa.sa_family == AF_INET6)
+    {
+      union all_addr a;
+      a.addr6 = addr->in6.sin6_addr;
+      if (!iface_check(AF_INET6, &a, label, &auth_dns))
+        return 1;
+    }
     
 #ifdef HAVE_DHCP
   /* No DHCP where we're doing auth DNS. */
